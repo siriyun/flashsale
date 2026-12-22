@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS app_user(id bigint primary key,phone varchar(16) unique not null);
+CREATE TABLE IF NOT EXISTS merchant(id bigint primary key,owner_id bigint unique,name varchar(100),address varchar(200));
+CREATE TABLE IF NOT EXISTS merchant_follow(user_id bigint,merchant_id bigint,followed_at bigint,primary key(user_id,merchant_id),index(merchant_id));
+CREATE TABLE IF NOT EXISTS voucher_template(id bigint primary key,merchant_id bigint,title varchar(100),face_cents int,price_cents int,valid_seconds int,published_at bigint,index(merchant_id));
+CREATE TABLE IF NOT EXISTS seckill_activity(id bigint primary key,template_id bigint,starts_at bigint,ends_at bigint,total_stock int,available_stock int,version int default 0,mode varchar(16),index(template_id),check(available_stock between 0 and total_stock));
+CREATE TABLE IF NOT EXISTS seckill_request(id bigint primary key,activity_id bigint,user_id bigint,status varchar(20),created_at bigint,reason varchar(64),index(status,created_at));
+CREATE TABLE IF NOT EXISTS purchase_slot(activity_id bigint,user_id bigint,request_id bigint unique,primary key(activity_id,user_id));
+CREATE TABLE IF NOT EXISTS voucher_order(id bigint primary key,activity_id bigint,user_id bigint,merchant_id bigint,price_cents int,status varchar(16),created_at bigint,pay_deadline bigint,index(user_id,id),index(status,pay_deadline),index(merchant_id,activity_id));
+CREATE TABLE IF NOT EXISTS payment_record(order_id bigint,kind varchar(12),amount_cents int,completed_at bigint,primary key(order_id,kind));
+CREATE TABLE IF NOT EXISTS user_voucher(id bigint primary key,order_id bigint unique,user_id bigint,merchant_id bigint,code varchar(40) unique,status varchar(20),expires_at bigint,used_at bigint,index(status,expires_at),index(user_id,id));
+CREATE TABLE IF NOT EXISTS outbox_event(id varchar(80) primary key,due_at bigint,attempts int default 0,index(due_at));
+CREATE TABLE IF NOT EXISTS inbox_message(id bigint auto_increment primary key,user_id bigint,event_id bigint,merchant_id bigint,title varchar(100),read_at bigint,unique(user_id,event_id));
+INSERT IGNORE INTO app_user VALUES(1,'13800000001'),(2,'13800000002');
+INSERT IGNORE INTO merchant VALUES(1,1,'天天咖啡','人民路 1 号'),(2,2,'天天面馆','人民路 2 号');

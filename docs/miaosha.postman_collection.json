@@ -1,0 +1,580 @@
+{
+  "info": {
+    "name": "天天秒杀",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "商户验证码",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/code",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"phone\": \"{{shopPhone}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": []
+    },
+    {
+      "name": "商户登录",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"phone\": \"{{shopPhone}}\",\n  \"code\": \"{{shopCode}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code<300){let value=[\"token\"].reduce((o,k)=>o?.[k],pm.response.json());if(value)pm.environment.set('shopToken',value);else pm.environment.unset('shopToken');}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "用户验证码",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/code",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"phone\": \"{{phone}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": []
+    },
+    {
+      "name": "用户登录",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"phone\": \"{{phone}}\",\n  \"code\": \"{{code}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code<300){let value=[\"token\"].reduce((o,k)=>o?.[k],pm.response.json());if(value)pm.environment.set('token',value);else pm.environment.unset('token');}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "当前账号",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/auth/me",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": []
+    },
+    {
+      "name": "首页",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/merchants",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": []
+    },
+    {
+      "name": "商户详情",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/merchants/1",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": []
+    },
+    {
+      "name": "更新店铺",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/merchant/profile",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{shopToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"天天咖啡\",\n  \"address\": \"人民路1号\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": []
+    },
+    {
+      "name": "关注",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/me/follows/1",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": []
+    },
+    {
+      "name": "新建券",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/merchant/vouchers",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{shopToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"周末特惠\",\n  \"faceCents\": \"10000\",\n  \"priceCents\": \"7900\",\n  \"validSeconds\": \"3600\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code<300){let value=[\"id\"].reduce((o,k)=>o?.[k],pm.response.json());if(value)pm.environment.set('templateId',value);else pm.environment.unset('templateId');}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "创建活动",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/merchant/activities",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{shopToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"templateId\": \"{{templateId}}\",\n  \"stock\": \"100\",\n  \"startsAt\": \"{{start}}\",\n  \"endsAt\": \"{{end}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.set('start', Date.now()-60000); pm.environment.set('end', Date.now()+3600000);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code<300){let value=[\"id\"].reduce((o,k)=>o?.[k],pm.response.json());if(value)pm.environment.set('activityId',value);else pm.environment.unset('activityId');}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "发布",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/merchant/activities/{{activityId}}/publish",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{shopToken}}"
+          }
+        ]
+      },
+      "event": []
+    },
+    {
+      "name": "活动详情",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/activities/{{activityId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": []
+    },
+    {
+      "name": "店铺券",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/merchants/1/vouchers",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": []
+    },
+    {
+      "name": "消息",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/me/messages",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code<300){let value=[\"0\",\"id\"].reduce((o,k)=>o?.[k],pm.response.json());if(value)pm.environment.set('messageId',value);else pm.environment.unset('messageId');}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "已读",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/me/messages/{{messageId}}/read",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": []
+    },
+    {
+      "name": "抢券",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seckill/{{activityId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code<300){let value=[\"requestId\"].reduce((o,k)=>o?.[k],pm.response.json());if(value)pm.environment.set('requestId',value);else pm.environment.unset('requestId');}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "查询结果（直到SUCCESS）",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/seckill/result/{{requestId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code<300){let value=[\"orderId\"].reduce((o,k)=>o?.[k],pm.response.json());if(value)pm.environment.set('orderId',value);else pm.environment.unset('orderId');}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "订单",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/me/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": []
+    },
+    {
+      "name": "订单详情",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/me/orders/{{orderId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": []
+    },
+    {
+      "name": "模拟支付",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/me/orders/{{orderId}}/mock-pay",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"success\": \"true\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code<300){let value=[\"voucherId\"].reduce((o,k)=>o?.[k],pm.response.json());if(value)pm.environment.set('voucherId',value);else pm.environment.unset('voucherId');}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "我的券",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/me/vouchers",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": []
+    },
+    {
+      "name": "查看核销码",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/me/vouchers/{{voucherId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code<300){let value=[\"code\"].reduce((o,k)=>o?.[k],pm.response.json());if(value)pm.environment.set('redeemCode',value);else pm.environment.unset('redeemCode');}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "核销",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/merchant/redemptions",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{shopToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{redeemCode}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": []
+    },
+    {
+      "name": "商户订单",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/merchant/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{shopToken}}"
+          }
+        ]
+      },
+      "event": []
+    },
+    {
+      "name": "销售统计",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/merchant/activities/{{activityId}}/sales",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{shopToken}}"
+          }
+        ]
+      },
+      "event": []
+    },
+    {
+      "name": "取消关注",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/me/follows/1",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": []
+    },
+    {
+      "name": "退出",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/logout",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": []
+    }
+  ]
+}
