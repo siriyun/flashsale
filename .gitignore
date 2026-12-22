@@ -31,3 +31,11 @@ build/
 
 ### VS Code ###
 .vscode/
+/logs/
+*.log
+__pycache__/
+perf/jmeter/*.csv
+perf/jmeter/*.jtl
+.env
+.env.*
+!.env.example
