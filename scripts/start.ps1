@@ -25,6 +25,8 @@ else
 {
     '8080'
 }
+$env:MYSQL_PORT = if ($Mode -eq 'baseline') { '3308' } else { '3307' }
+$env:REDIS_PORT = if ($Mode -eq 'baseline') { '6381' } else { '6380' }
 $count = if ($Mode -eq 'cluster')
 {
     2

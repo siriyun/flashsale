@@ -33,7 +33,11 @@ Compose 自动读取项目根目录的 `.env`，当前终端的同名环境变�
 
 初版使用独立的 Compose 项目 `miaosha-baseline` 和数据卷，可与优化版同时运行。优化版单实例和双实例共用 `miaosha` 项目及数据卷，直接执行对应命令即可切换。双实例由 Nginx 分发请求，多次访问健康检查接口可通过 `node` 查看处理请求的实例。
 
-只有 Nginx 向本机发布端口。模拟验证码会出现在应用日志中，请勿将此配置暴露到公网。
+Nginx、MySQL 和 Redis 只向本机发布端口。模拟验证码会出现在应用日志中，请勿将此配置暴露到公网。
+
+本机 Redis 客户端连接 `127.0.0.1`，初版端口为 `6381`，优化版单实例和集群为 `6380`，密码留空。直接运行 Compose 时默认使用 `6380`，并行启动其他项目时请设置不同的 `REDIS_PORT`。容器内仍使用 `redis:6379`。
+
+在 Navicat 中新建 MySQL 连接，主机填 `127.0.0.1`，初版端口为 `3308`，优化版单实例和集群为 `3307`。用户名为 `sale`，密码取自初始化数据库时的 `MIAOSHA_MYSQL_PASSWORD`，数据库为 `miaosha`。直接运行 Compose 时，端口默认是 `3307`，并行启动其他项目时请设置不同的 `MYSQL_PORT`。
 
 | 操作 | 初版 | 优化版单实例或集群 |
 | --- | --- | --- |
@@ -66,6 +70,8 @@ MySQL、Redis 和 RabbitMQ 各用独立的命名卷。上述停止命令保留�
 
 ```powershell
 $env:COMPOSE_PROJECT_NAME='verify-sale'
+$env:MYSQL_PORT='3309'
+$env:REDIS_PORT='6382'
 $env:PORT='18082'
 $env:PAY_SECONDS='8'
 docker compose up --build -d --scale app=2 --wait
@@ -82,6 +88,8 @@ check.py 覆盖登录、关注、越权、重复发布和抢购、支付失败�
 
 ```powershell
 $env:COMPOSE_PROJECT_NAME='demo-bench'
+$env:MYSQL_PORT='3310'
+$env:REDIS_PORT='6383'
 $env:PORT='18081'
 $env:MODE='optimized'
 docker compose up --build -d --wait
@@ -90,6 +98,8 @@ docker compose up -d --scale app=2 --wait
 python scripts/bench.py sample2
 docker compose down
 $env:COMPOSE_PROJECT_NAME='single-bench'
+$env:MYSQL_PORT='3311'
+$env:REDIS_PORT='6384'
 $env:MODE='baseline'
 docker compose up --build -d --wait
 python scripts/bench.py sample3
