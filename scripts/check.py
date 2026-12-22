@@ -21,7 +21,7 @@ def sql(statement):
                    data=statement + ';\n').strip()
 
 
-def api(path, token='', body=None, method=None, expected=None):
+def api(path, token='', body=None, method=None, expected=None, allow_success=False):
     req = Request('http://127.0.0.1:' + os.getenv('PORT', '8080') + '/api/' + path,
                   json.dumps(body).encode() if body != None else None,
                   {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token}, method=method)
@@ -32,7 +32,7 @@ def api(path, token='', body=None, method=None, expected=None):
         data = e.read()
         if e.code == expected: return json.loads(data)
         raise AssertionError((path, e.code, data))
-    assert expected is None, (path, result)
+    assert expected is None or allow_success, (path, result)
     return result
 
 
@@ -60,20 +60,53 @@ def order(a):
 
 
 def smoke():
+    account = api('auth/me', shop)
+    assert account['role'] == 'MERCHANT' and account['merchantId'] == 1
+    assert api('auth/me', user)['role'] == 'USER'
+    api('merchant/orders', user, expected=403)
+    api('merchants?page=0', expected=409)
     api('me/follows/1', user, {}, 'PUT')
     assert api('merchants') and api('merchants/1')
+    # This script runs against disposable projects. Verify cache invalidation on both reads.
+    merchant = api('merchants/1')
+    try:
+        name = 'Test-' + uuid.uuid4().hex
+        api('merchant/profile', shop, dict(name=name, address=merchant['address']), 'PATCH')
+        assert api('merchants/1')['name'] == name
+        assert api('merchants')[0]['name'] == name
+    finally:
+        api('merchant/profile', shop, dict(name=merchant['name'], address=merchant['address']), 'PATCH')
     api('merchants/999999', expected=404)
     a = publish(2)
+    assert any(item['activityId'] == a for item in api('merchants/1/vouchers'))
+    api('merchant/activities/' + a + '/publish', otherShop, {}, expected=404)
     o = order(a)
     assert api('seckill/' + a, user, {}, expected=409)['requestId'] == o
     api('me/orders/' + o, other, expected=404)
     pay = 'me/orders/' + o + '/mock-pay'
     api(pay, user, dict(success=False), expected=409)
-    v = api(pay, user, dict(success=True))['voucherId']
+    # Multiple clients retry the same payment, possibly on different JVMs.
+    with ThreadPoolExecutor(8) as pool:
+        ids = list(pool.map(lambda _: api(pay, user, dict(success=True))['voucherId'], range(8)))
+    assert len(set(ids)) == 1
+    v = ids[0]
     assert v == api(pay, user, dict(success=True))['voucherId']
+    assert sql("SELECT COUNT(*) FROM payment_record WHERE kind='PAY' AND order_id=" + o) == '1'
+    query = '?status=PAID&activityId=' + a
+    assert [item['id'] for item in api('me/orders' + query, user)] == [o]
+    assert [item['id'] for item in api('merchant/orders' + query, shop)] == [o]
+    assert not api('merchant/orders' + query, otherShop)
+    assert not api('me/orders' + query, other)
+    available = api('me/vouchers?status=AVAILABLE', user)
+    assert any(item['id'] == v for item in available) and all(not item.get('code') for item in available)
+    api('me/vouchers/' + v, other, expected=404)
     code = api('me/vouchers/' + v, user)['code']
     api('merchant/redemptions', otherShop, dict(code=code), expected=409)
-    api('merchant/redemptions', shop, dict(code=code))
+    def redeem(_):
+        return api('merchant/redemptions', shop, dict(code=code), expected=409, allow_success=True)
+    with ThreadPoolExecutor(8) as pool:
+        outcomes = list(pool.map(redeem, range(8)))
+    assert outcomes.count(None) == 1 and outcomes.count({'error': 'NOT_REDEEMABLE'}) == 7
     api('merchant/redemptions', shop, dict(code=code), expected=409)
     assert api('me/orders/' + o, user)['status'] == 'USED'
     assert api('merchant/activities/' + a + '/sales', shop)['redeemed'] == 1
@@ -81,17 +114,23 @@ def smoke():
     assert messages and not api('me/messages', other)
     api('me/messages/' + str(messages[0]['id']) + '/read', user, {}, 'PATCH')
     assert api('me/messages?read=true', user)
+    api('me/follows/1', user, method='DELETE')
     a = publish(1, 2)
     o = order(a)
     api('me/orders/' + o + '/mock-pay', user, dict(success=True))
     time.sleep(5)
     assert api('me/orders/' + o, user)['status'] == 'REFUNDED'
+    assert sql("SELECT COUNT(*) FROM payment_record WHERE kind='REFUND' AND order_id=" + o) == '1'
+    assert api('activities/' + a)['available_stock'] == 0
     api('seckill/' + a, user, {}, expected=409)
     if int(os.getenv('PAY_SECONDS', '900')) <= 15:
         a = publish(1)
         first = order(a)
         time.sleep(int(os.environ['PAY_SECONDS']) + 4)
         assert api('me/orders/' + first, user)['status'] == 'CLOSED'
+        assert api('me/orders/' + first + '/mock-pay', user, dict(success=True),
+                   expected=409)['error'] == 'ORDER_CLOSED'
+        assert api('activities/' + a)['available_stock'] == 1
         second = order(a)
         assert first != second
         api('me/orders/' + second + '/mock-pay', user, dict(success=True))

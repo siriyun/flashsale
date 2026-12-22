@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.miaosha.notification.mapper.InboxMapper">
+  <select id="merchant" resultType="long">
+    SELECT id FROM merchant WHERE id=#{id}
+  </select>
+
+  <insert id="follow">
+    INSERT IGNORE INTO merchant_follow(user_id,merchant_id,followed_at) VALUES(#{user},#{merchant},#{now})
+  </insert>
+
+  <delete id="unfollow">
+    DELETE FROM merchant_follow WHERE user_id=#{user} AND merchant_id=#{merchant}
+  </delete>
+
+  <select id="messages" resultType="com.example.miaosha.notification.vo.Message">
+    SELECT id,user_id,event_id,merchant_id,title,read_at FROM inbox_message
+    WHERE user_id=#{user}
+    <if test="read != null">AND (read_at IS NOT NULL)=#{read}</if>
+    ORDER BY id DESC LIMIT #{size} OFFSET #{offset}
+  </select>
+
+  <update id="markRead">
+    UPDATE inbox_message SET read_at=COALESCE(read_at,#{now}) WHERE user_id=#{user} AND id=#{id}
+  </update>
+
+  <insert id="notifyFollowers">
+    INSERT IGNORE INTO inbox_message(user_id,event_id,merchant_id,title)
+    SELECT f.user_id,v.id,v.merchant_id,v.title FROM voucher_template v
+    JOIN merchant_follow f ON v.merchant_id=f.merchant_id
+    WHERE v.id=#{templateId} AND f.followed_at &lt;= v.published_at
+  </insert>
+</mapper>

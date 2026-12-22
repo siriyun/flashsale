@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.miaosha.user.mapper.UserMapper">
+  <insert id="register">
+    INSERT IGNORE INTO app_user(id,phone) VALUES(#{id},#{phone})
+  </insert>
+
+  <select id="idByPhone" resultType="long">
+    SELECT id FROM app_user WHERE phone=#{phone}
+  </select>
+
+  <select id="merchantId" resultType="long">
+    SELECT id FROM merchant WHERE owner_id=#{userId}
+  </select>
+
+  <select id="account" resultType="com.example.miaosha.user.vo.Account">
+    SELECT CAST(u.id AS CHAR),u.phone,m.id,IF(m.id IS NULL,'USER','MERCHANT')
+    FROM app_user u LEFT JOIN merchant m ON u.id=m.owner_id WHERE u.id=#{id}
+  </select>
+</mapper>

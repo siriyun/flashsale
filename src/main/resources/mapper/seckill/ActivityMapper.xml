@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.miaosha.seckill.infrastructure.persistence.ActivityMapper">
+  <select id="ownedTemplate" resultType="long">
+    SELECT id FROM voucher_template WHERE id=#{template} AND merchant_id=#{merchant}
+  </select>
+
+  <insert id="add">
+    INSERT INTO seckill_activity(id,template_id,starts_at,ends_at,total_stock,available_stock,version,mode)
+    VALUES(#{id},#{templateId},#{startsAt},#{endsAt},#{totalStock},#{totalStock},0,NULL)
+  </insert>
+
+  <select id="forPublication" resultType="com.example.miaosha.seckill.domain.Activity">
+    SELECT a.id,a.template_id,a.starts_at,a.ends_at,a.total_stock,a.version,a.mode
+    FROM seckill_activity a JOIN voucher_template v ON a.template_id=v.id
+    WHERE a.id=#{id} AND v.merchant_id=#{merchant} FOR UPDATE
+  </select>
+
+  <update id="publishTemplate">
+    UPDATE voucher_template SET published_at=#{now} WHERE id=#{template} AND published_at IS NULL
+  </update>
+
+  <update id="publish">
+    UPDATE seckill_activity SET mode=#{mode} WHERE id=#{id}
+  </update>
+
+  <select id="baseline" resultType="com.example.miaosha.seckill.domain.Activity">
+    SELECT id,template_id,starts_at,ends_at,total_stock,version,mode
+    FROM seckill_activity WHERE id=#{id} AND mode='baseline'
+  </select>
+
+  <update id="deductByVersion">
+    UPDATE seckill_activity SET version=version+1, available_stock=available_stock-1
+    WHERE id=#{id} AND version=#{version} AND available_stock>0
+  </update>
+
+  <update id="deductReserved">
+    UPDATE seckill_activity SET available_stock=available_stock-1
+    WHERE id=#{id} AND available_stock>0 AND mode='optimized'
+  </update>
+
+  <update id="restoreStock">
+    UPDATE seckill_activity SET available_stock=available_stock+1,version=version+1 WHERE id=#{id}
+  </update>
+</mapper>

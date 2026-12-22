@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.miaosha.voucher.infrastructure.persistence.VoucherMapper">
+  <sql id="voucher">
+    id,order_id,user_id,merchant_id,code,status,expires_at FROM user_voucher
+  </sql>
+
+  <select id="entitlement" resultType="com.example.miaosha.voucher.domain.Entitlement">
+    SELECT o.user_id,o.merchant_id,v.valid_seconds FROM voucher_order o
+    JOIN seckill_activity a ON o.activity_id=a.id
+    JOIN voucher_template v ON v.id=a.template_id WHERE o.id=#{orderId}
+  </select>
+
+  <select id="issuedToOrder" resultType="long">
+    SELECT id FROM user_voucher WHERE order_id=#{orderId}
+  </select>
+
+  <insert id="issue">
+    INSERT INTO user_voucher(id,order_id,user_id,merchant_id,code,status,expires_at)
+    VALUES(#{id},#{orderId},#{userId},#{merchantId},#{code},#{status},#{expiresAt})
+  </insert>
+
+  <select id="lockByCode" resultType="com.example.miaosha.voucher.domain.Voucher">
+    SELECT <include refid="voucher"/> WHERE code=#{code} FOR UPDATE
+  </select>
+
+  <select id="lock" resultType="com.example.miaosha.voucher.domain.Voucher">
+    SELECT <include refid="voucher"/> WHERE id=#{id} FOR UPDATE
+  </select>
+
+  <update id="expire">
+    UPDATE user_voucher SET status='EXPIRED' WHERE id=#{id} AND status='AVAILABLE' AND expires_at &lt;= #{now}
+  </update>
+
+  <update id="redeem">
+    UPDATE user_voucher SET status='USED',used_at=#{now} WHERE id=#{id} AND status='AVAILABLE' AND expires_at > #{now}
+  </update>
+
+  <select id="overdue" resultType="long">
+    SELECT id FROM user_voucher WHERE status='AVAILABLE' AND expires_at &lt;= #{now} LIMIT 200
+  </select>
+
+  <select id="expiry" resultType="long">
+    SELECT expires_at FROM user_voucher WHERE id=#{id}
+  </select>
+</mapper>

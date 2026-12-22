@@ -54,9 +54,9 @@ MySQL、Redis 和 RabbitMQ 各用独立的命名卷。上述停止命令保留�
 ## 代码导航
 
 - [建表脚本](src/main/resources/db/migration/V1.sql) 在启动时幂等执行，含 12 张表和两家商户。并非自动升级旧表结构的迁移工具。
-- [业务包](src/main/java/com/example/miaosha) 中 auth 管理身份，merchant 提供商户查询、缓存和发布，notification 处理关注与站内消息。首页按页缓存、缺失记录缓存空值，热点数据逻辑过期，缓存重建时核对版本和锁令牌。
-- [FlashSale](src/main/java/com/example/miaosha/seckill/FlashSale.java) 通过配置选择两种策略。初版在 JVM 锁内用乐观锁扣库存，数据库保存受理记录，本地有界队列建单，定时扫描处理丢失的队列任务。优化版通过 [Lua](src/main/resources/lua) 预扣、写入待发送记录，Redisson 锁与数据库唯一名额控制并发。请求号即订单号，历史订单和当前名额分开。
-- [Events](src/main/java/com/example/miaosha/config/Events.java) 负责持久消息、发布确认、路由返回、消费确认、延迟关单和过期退款。Redis 有序集合按租期补发未完成任务。数据库事务事件通过 outbox_event 发送。消费失败重投一次后进入 failed 队列，需排查。订单受理另有 Redis 补发，过期业务另有数据库扫描。Fanout 上新按用户和模板去重。
+- [架构与调用链](docs/architecture.md) 说明分层、事务和补偿机制。登录、商户、通知采用 Controller → Service → Mapper，秒杀、订单、支付、用户券按领域拆分。
+- [MyBatis XML](src/main/resources/mapper) 集中维护应用 SQL。[秒杀入口](src/main/java/com/example/miaosha/seckill/interfaces/SeckillController.java) 调用应用服务，Spring Profile 选择 [基线策略](src/main/java/com/example/miaosha/seckill/application/BaselineSeckillStrategy.java) 或 [优化策略](src/main/java/com/example/miaosha/seckill/application/OptimizedSeckillStrategy.java)。
+- [消息与补偿](src/main/java/com/example/miaosha/messaging) 负责发布确认、消费重试、延迟关单和过期退款。消息消费失败重投一次，若仍失败则进入 failed 队列，需排查。
 - order、payment、voucher 共用 MySQL 本地事务。时间戳用 Unix 毫秒，价格为分。默认支付时限 PAY_SECONDS=900。延迟消息可能晚到，支付和核销接口独立校验截止时间。
 - 边界：应用进程退出可恢复。Redis 存储整体丢失时，尚未进入 RabbitMQ 且只保存在 Redis 的请求无法还原。此时暂停销售、核对数据库与队列后再恢复。当前无自动全量恢复、生产级密钥管理或真实短信通道。
 
@@ -74,11 +74,11 @@ python scripts/recovery.py
 docker compose down
 ```
 
-check.py 覆盖登录、关注、越权、重复发布和抢购、支付失败重试、核销互斥、退款、关单与重抢。recovery.py 仅适用于上面的隔离项目，会停 RabbitMQ 并强制结束测试应用，重启后重复投递并核对库存。镜像构建运行无需中间件的 JUnit 检查，依赖真实服务的 Spring 上下文测试由 RUN_INTEGRATION=true 显式启用。
+check.py 覆盖登录、关注、越权、重复发布和抢购、支付失败重试、并发支付幂等、核销互斥、退款、关单与重抢。recovery.py 仅允许指定的隔离项目，会停 RabbitMQ 并强制结束测试应用，重启后重复投递并核对库存。镜像构建运行无需中间件的 JUnit 检查，依赖真实服务的 Spring 上下文测试由 RUN_INTEGRATION=true 显式启用。
 
 ## JMeter 压测
 
-参见 [实测报告](docs/benchmark.md)。使用独立项目，脚本会写入专用用户和临时 Token。三种配置逐一执行，避免并行共用 tokens.csv。再次运行使用新的结果前缀。
+参见 [MyBatis 重构前后对比](docs/refactor-benchmark.md) 和 [历史测试报告](docs/benchmark.md)。使用独立项目，脚本会写入专用用户和临时 Token。三种配置逐一执行，避免并行共用 tokens.csv。再次运行使用新的结果前缀。
 
 ```powershell
 $env:COMPOSE_PROJECT_NAME='demo-bench'

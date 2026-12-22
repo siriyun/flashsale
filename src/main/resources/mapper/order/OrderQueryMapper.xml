@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.miaosha.order.infrastructure.persistence.OrderQueryMapper">
+  <sql id="orderFields">
+    CAST(id AS CHAR),CAST(activity_id AS CHAR),status,price_cents,pay_deadline,created_at
+  </sql>
+
+  <select id="detail" resultType="com.example.miaosha.order.application.OrderView">
+    SELECT <include refid="orderFields"/> FROM voucher_order WHERE id=#{id} AND user_id=#{user}
+  </select>
+
+  <select id="list" resultType="com.example.miaosha.order.application.OrderView">
+    SELECT <include refid="orderFields"/> FROM voucher_order
+    WHERE <choose>
+      <when test="merchant">merchant_id=#{owner}</when>
+      <otherwise>user_id=#{owner}</otherwise>
+    </choose>
+    <if test="status != null">AND status=#{status}</if>
+    <if test="activityId != null">AND activity_id=#{activityId}</if>
+    ORDER BY id DESC LIMIT #{size} OFFSET #{offset}
+  </select>
+
+  <select id="sales" resultType="com.example.miaosha.order.application.Sales">
+    SELECT COUNT(*),COALESCE(SUM(status IN ('PAID','USED','REFUNDED')),0),
+           COALESCE(SUM(status='USED'),0),COALESCE(SUM(status='REFUNDED'),0),
+           COALESCE(SUM(IF(status IN ('PAID','USED'),price_cents,0)),0)
+    FROM voucher_order WHERE activity_id=#{activity} AND merchant_id=#{merchant}
+  </select>
+</mapper>

@@ -1,7 +1,8 @@
-"""Failure injection for the disposable verify-sale project ONLY."""
+"""Failure injection for explicitly isolated verification deployments only."""
 import os,time
 import check as app
-if os.environ.get("COMPOSE_PROJECT_NAME")!="verify-sale" or os.environ.get("PORT")!="18082":
+targets = {("verify-sale", "18082"), ("verify-sale-ddd", "18763")}
+if (os.environ.get("COMPOSE_PROJECT_NAME"), os.environ.get("PORT")) not in targets:
     raise SystemExit("Use the isolated verify-sale project on 18082")
 app.shop=app.login("13800000001")
 user=app.login("13911111111")

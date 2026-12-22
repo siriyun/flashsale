@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.miaosha.order.infrastructure.persistence.OrderMapper">
+  <insert id="place">
+    INSERT INTO voucher_order(id,activity_id,user_id,merchant_id,price_cents,status,created_at,pay_deadline)
+    SELECT #{id},a.id,#{user},v.merchant_id,v.price_cents,'PENDING',#{now},#{deadline}
+    FROM seckill_activity a JOIN voucher_template v ON v.id=a.template_id WHERE a.id=#{activity}
+  </insert>
+
+  <select id="forPayment" resultType="com.example.miaosha.order.domain.Order">
+    SELECT id,activity_id,status,pay_deadline FROM voucher_order WHERE id=#{id} AND user_id=#{user} FOR UPDATE
+  </select>
+
+  <select id="forClosing" resultType="com.example.miaosha.order.domain.Order">
+    SELECT id,activity_id,status,pay_deadline FROM voucher_order WHERE id=#{id} FOR UPDATE
+  </select>
+
+  <update id="markPaid">
+    UPDATE voucher_order SET status='PAID' WHERE id=#{id} AND status='PENDING'
+  </update>
+
+  <update id="markUsed">
+    UPDATE voucher_order SET status='USED' WHERE id=#{id} AND status='PAID'
+  </update>
+
+  <update id="markRefunded">
+    UPDATE voucher_order SET status='REFUNDED' WHERE id=#{id} AND status='PAID'
+  </update>
+
+  <update id="close">
+    UPDATE voucher_order SET status='CLOSED' WHERE id=#{id} AND status='PENDING'
+  </update>
+
+  <select id="overdue" resultType="long">
+    SELECT id FROM voucher_order WHERE status='PENDING' AND pay_deadline &lt;= #{now} LIMIT 200
+  </select>
+
+  <select id="deadline" resultType="long">
+    SELECT pay_deadline FROM voucher_order WHERE id=#{id}
+  </select>
+</mapper>

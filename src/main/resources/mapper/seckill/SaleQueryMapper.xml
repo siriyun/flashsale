@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.miaosha.seckill.infrastructure.persistence.SaleQueryMapper">
+  <sql id="activity">
+    CAST(a.id AS CHAR),CAST(v.id AS CHAR),v.title,v.price_cents,v.face_cents,
+    a.starts_at,a.ends_at,a.available_stock,v.valid_seconds
+    FROM seckill_activity a JOIN voucher_template v ON v.id=a.template_id WHERE a.mode=#{mode}
+  </sql>
+
+  <select id="detail" resultType="com.example.miaosha.seckill.application.ActivityView">
+    SELECT <include refid="activity"/> AND a.id=#{id}
+  </select>
+
+  <select id="offers" resultType="com.example.miaosha.seckill.application.ActivityView">
+    SELECT <include refid="activity"/> AND v.merchant_id=#{merchant}
+  </select>
+
+  <select id="result" resultType="com.example.miaosha.seckill.application.RequestResult">
+    SELECT IF(r.status='RELEASING','PROCESSING',r.status),r.reason,CAST(o.id AS CHAR),o.pay_deadline
+    FROM seckill_request r LEFT JOIN voucher_order o ON o.id=r.id
+    WHERE r.id=#{id} AND r.user_id=#{user}
+  </select>
+</mapper>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.miaosha.seckill.infrastructure.persistence.RequestMapper">
+  <select id="previous" resultType="long">
+    SELECT request_id FROM purchase_slot WHERE activity_id=#{activity} AND user_id=#{user}
+  </select>
+
+  <insert id="claim">
+    INSERT IGNORE INTO purchase_slot(activity_id,user_id,request_id) VALUES(#{activityId},#{userId},#{id})
+  </insert>
+
+  <delete id="removeClaim">
+    DELETE FROM purchase_slot WHERE request_id=#{id}
+  </delete>
+
+  <insert id="register">
+    INSERT IGNORE INTO seckill_request(id,activity_id,user_id,status,created_at)
+    VALUES(#{request.id},#{request.activityId},#{request.userId},'PROCESSING',#{now})
+  </insert>
+
+  <select id="lock" resultType="com.example.miaosha.seckill.domain.RequestState">
+    SELECT id,activity_id,user_id,status FROM seckill_request WHERE id=#{id} FOR UPDATE
+  </select>
+
+  <select id="get" resultType="com.example.miaosha.seckill.domain.RequestState">
+    SELECT id,activity_id,user_id,status FROM seckill_request WHERE id=#{id}
+  </select>
+
+  <select id="abandoned" resultType="long">
+    SELECT id FROM seckill_request WHERE status='PROCESSING' AND created_at &lt; #{before} LIMIT 500
+  </select>
+
+  <update id="success">
+    UPDATE seckill_request SET status='SUCCESS' WHERE id=#{id}
+  </update>
+
+  <update id="releasing">
+    UPDATE seckill_request SET status='RELEASING',reason='RESERVATION_CONFLICT' WHERE id=#{id}
+  </update>
+
+  <update id="released">
+    UPDATE seckill_request SET status='FAILED' WHERE id=#{id} AND status='RELEASING'
+  </update>
+</mapper>
